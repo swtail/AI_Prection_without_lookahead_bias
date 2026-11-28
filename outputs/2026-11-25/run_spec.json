@@ -1,0 +1,60 @@
+{
+  "as_of": "2026-11-25 23:59:00-05:00",
+  "run_started_utc": "2026-11-28 03:19:41.077182+00:00",
+  "code_commit": "f0b3ce2648a3272b19e7c6bc238b85f3495ce3e9",
+  "python": "3.13.18",
+  "ai_agent": {
+    "tool": "Claude Code",
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "announcement_rule": "firms on the Nasdaq/Zacks earnings calendar for the run date (press-release date), plus any 8-K Item 2.02 accepted by 23:59 US/Eastern; 8-K text used only if accepted by the cutoff",
+  "sample_filter": "Russell 3000 proxy (top 3,000 US filers by 10-K public float) and >=1 analyst estimate (Nasdaq/Zacks)",
+  "estimation_windows_years": [
+    5,
+    10
+  ],
+  "horizons_quarters": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "information_sets": {
+    "firm": "seasonal random walk, SRW with drift, Brown-Rozeff SARIMA(1,0,0)(0,1,1)4; equal weights",
+    "industry": "pooled OLS of ROE_t+k on roe, roe_seas, loss, loss_x_roe, ind_med, ind_seas over FF48 peers",
+    "country": "industry model plus cty_med, cty_chg, gdp_yoy, term_spread, rf_10y",
+    "all": "equal-weight average of firm, industry and country EPS forecasts"
+  },
+  "valuation": {
+    "models": [
+      "RIM (GLS 2001, 12-year fade)",
+      "DCF FCFE (5-year fade, Gordon)",
+      "EP-RIM (estimated AR(1) ROE persistence, 30 years)"
+    ],
+    "composite": "median of the three",
+    "cost_of_equity": "10y Treasury + Blume beta (60 monthly returns vs SPY) x Damodaran implied ERP"
+  },
+  "train_end_quarter": "2026Q3",
+  "backfill": "run 1 day(s) after the cutoff. Point-in-time for SEC filings (filing dates; frames exclude filings listed in SEC daily indexes after the cutoff), prices, Treasury yields and real-time macro vintages. Analyst coverage/consensus and the earnings calendar are snapshots taken at run time (the public API has no history).",
+  "state_reuse": [
+    "panel: reused 2014Q3..2026Q1 from state, refreshed 2026Q2..2026Q3",
+    "macro_by_quarter: reused 49, computed 0",
+    "FF48 21 peers: reused (828)",
+    "FF48 44 peers: reused (2355)"
+  ],
+  "n_announcements": 2,
+  "macro": {
+    "real_gdp_growth_yoy": 0.020656907062580387,
+    "real_gdp_growth_qoq_ann": 0.03370191697426517,
+    "real_gdp_growth_10y": 0.025150741097662577,
+    "gdp_last_quarter": "2026-09-30",
+    "inflation_yoy": 0.03733599301061563,
+    "inflation_10y": 0.03152021759996737,
+    "rf_10y": 0.048499999999999995,
+    "rf_3m": 0.0434,
+    "term_spread": 0.005099999999999993,
+    "erp": 0.0423,
+    "nominal_growth_lr": 0.05746371552982876
+  }
+}
