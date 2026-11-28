@@ -38,6 +38,12 @@ def filings_after(as_of: pd.Timestamp, forms=("10-Q", "10-K", "10-Q/A", "10-K/A"
     if as_of.tzinfo is None:
         as_of = as_of.tz_localize("America/New_York")
     out = set()
+    # The current-filings feed only reaches back a few days. For older cutoffs
+    # (backfills), add every periodic report listed in the SEC daily indexes for
+    # the days after the cutoff, so later filings cannot leak into the panel.
+    now = pd.Timestamp.now(tz="America/New_York")
+    if (now - as_of).days >= 1:
+        out |= _accessions_from_daily_indexes(as_of.date() + pd.Timedelta(days=1), now.date(), forms)
     for form in forms:
         for start in range(0, 4000, 100):
             url = ("https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent"
@@ -57,6 +63,25 @@ def filings_after(as_of: pd.Timestamp, forms=("10-Q", "10-K", "10-Q/A", "10-K/A"
                     out.add(m.group(1))
             if reached:
                 break
+    return out
+
+
+def _accessions_from_daily_indexes(first, last, forms) -> set[str]:
+    from .http import NotPublished
+    out = set()
+    for day in pd.date_range(first, last, freq="D"):
+        q = (day.month - 1) // 3 + 1
+        url = f"https://www.sec.gov/Archives/edgar/daily-index/{day.year}/QTR{q}/form.{day:%Y%m%d}.idx"
+        try:
+            txt = get(url, max_age=None if day.date() < pd.Timestamp.now().date() else 3600).decode("latin-1")
+        except NotPublished:
+            continue  # weekend/holiday or not posted yet
+        for line in txt.splitlines():
+            form = line[:12].strip()
+            if form in forms:
+                m = re.search(r"(\d{10}-\d{2}-\d{6})\.txt", line)
+                if m:
+                    out.add(m.group(1))
     return out
 
 

@@ -23,6 +23,10 @@ _last_call: dict[str, float] = {}
 _session = requests.Session()
 
 
+class NotPublished(FileNotFoundError):
+    """The resource does not exist (yet). SEC answers 403 for files not yet posted."""
+
+
 def _throttle(host: str) -> None:
     gap = _MIN_INTERVAL.get(host, 0.0)
     wait = _last_call.get(host, 0.0) + gap - time.monotonic()
@@ -53,8 +57,8 @@ def get(url: str, *, max_age: float | None = 86400, headers: dict | None = None,
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(r.content)
                 return r.content
-            if r.status_code == 404:
-                raise FileNotFoundError(url)
+            if r.status_code == 404 or (r.status_code == 403 and "/Archives/edgar/" in url):
+                raise NotPublished(url)
             err = RuntimeError(f"HTTP {r.status_code} for {url}")
         except requests.RequestException as e:  # network hiccup: back off and retry
             err = e

@@ -1,0 +1,9 @@
+numpy
+pandas
+scikit-learn
+statsmodels
+pyarrow
+xlrd
+python-calamine
+requests
+pytest

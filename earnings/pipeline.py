@@ -366,6 +366,16 @@ def _git_commit() -> str:
         return "unknown"
 
 
+def _backfill_note(as_of) -> str | None:
+    lag = pd.Timestamp.now(tz="America/New_York") - pd.Timestamp(as_of)
+    if lag <= pd.Timedelta(hours=12):
+        return None
+    return (f"run {lag.days} day(s) after the cutoff. Point-in-time for SEC filings (filing dates; "
+            "frames exclude filings listed in SEC daily indexes after the cutoff), prices, Treasury "
+            "yields and real-time macro vintages. Analyst coverage/consensus and the earnings "
+            "calendar are snapshots taken at run time (the public API has no history).")
+
+
 def run_spec(ctx: "Context", as_of, n: int) -> dict:
     import os
     import platform
@@ -393,6 +403,7 @@ def run_spec(ctx: "Context", as_of, n: int) -> dict:
                       "composite": "median of the three",
                       "cost_of_equity": "10y Treasury + Blume beta (60 monthly returns vs SPY) x Damodaran implied ERP"},
         "train_end_quarter": str(ctx.train_end),
+        "backfill": _backfill_note(as_of),
         "state_reuse": ctx.reuse_log,
         "n_announcements": n,
         "macro": ctx.macro,
