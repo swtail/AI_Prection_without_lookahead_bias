@@ -38,6 +38,18 @@ The researcher typed these instructions into the agent's prompt window. Spelling
   - Final (calendar dates): 78 announcements → 23 in the Russell 3000 proxy → 20 with at least one analyst estimate.
   - The earlier 8-K-based selection found only 37 → 19 → 18. It missed Matthews International and Blaize, among others.
 - **Schedule.** A scheduled task runs `scripts/nightly.sh` every weekday at 23:59 ET; it does nothing on NYSE holidays. It restores the saved analysis state from the `analysis-state` branch, runs the pipeline, pushes the updated state, and uploads the outputs to Dropbox `/__AI_Predicted_earnings/<date>/`.
+- **Nightly-run problems found and fixed (11/20–12/2).** The first scheduled runs produced no output. Causes and fixes:
+  - **Errors reported as holidays.** A missing Python package made the trading-day check fail, and the script reported that as a holiday. It now reports errors as errors.
+  - **Packages in the wrong Python.** Packages were installed for a different Python interpreter. They are now installed with `python3 -m pip`.
+  - **Wrong date after midnight.** A run starting after midnight analyzed the wrong day. Runs starting before 06:00 ET now analyze the previous day.
+  - **SEC 403 crash.** A not-yet-posted SEC daily index returned 403 and crashed the run. It is now treated as "not published".
+  - **Zero-firm days.** A day with no firms in the sample (the 11/27 half day) crashed the report step. Such days now produce a "no firms" report.
+  - **Push refused.** The scheduled task's sessions could not push results to GitHub (403), because the repository was not among the task's allowed sources. This must be enabled in the task settings.
+- **Backfilled days.** Missed days were re-run later, in date order, so the saved state chains forward: 11/20, 11/23, 11/24, 11/25, 11/27, 11/30 and 12/1.
+  - For these days, SEC data is point-in-time by filing date. Cross-sectional frames exclude reports listed in the SEC daily indexes after the cutoff.
+  - Prices, Treasury yields and macro vintages are as of the date.
+  - Analyst coverage, consensus and the earnings calendar are snapshots taken at run time, because the public API keeps no history.
+  - Each backfilled day's `run_spec.json` records this in its `backfill` field.
 
 ---
 
