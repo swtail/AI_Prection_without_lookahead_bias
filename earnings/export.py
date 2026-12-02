@@ -28,18 +28,25 @@ VAL_COLS = ["ticker", "info_set", "eps_fy1", "r", "roe_target", "omega", "g_long
             "value_dcf", "value_ep_rim", "value_composite", "price", "v_to_p_composite"]
 
 
+def _read(path: Path) -> pd.DataFrame:
+    try:
+        return pd.read_csv(path, low_memory=False)
+    except (pd.errors.EmptyDataError, FileNotFoundError):
+        return pd.DataFrame()
+
+
 def export(run_dir: str | Path, dest: str | Path) -> list[Path]:
     run_dir, dest = Path(run_dir), Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
     day = run_dir.name
     written = []
 
-    s = pd.read_csv(run_dir / "firm_summary.csv", low_memory=False)
+    s = _read(run_dir / "firm_summary.csv")
     p = dest / f"{day}_firm_summary.csv"
     s[[c for c in SUMMARY_COLS if c in s]].round(3).to_csv(p, index=False)
     written.append(p)
 
-    f = pd.read_csv(run_dir / "eps_forecasts.csv")
+    f = _read(run_dir / "eps_forecasts.csv")
     if len(f):
         w = f.pivot_table(index=["ticker", "info_set", "window_years"], columns="horizon_q",
                           values="eps").round(3)
@@ -52,7 +59,7 @@ def export(run_dir: str | Path, dest: str | Path) -> list[Path]:
         w.to_csv(p, index=False)
         written.append(p)
 
-    v = pd.read_csv(run_dir / "valuations.csv")
+    v = _read(run_dir / "valuations.csv")
     if len(v):
         v = v[v["window_years"] == 10]
         p = dest / f"{day}_valuations_10y.csv"

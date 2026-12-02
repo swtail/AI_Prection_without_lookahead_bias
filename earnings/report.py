@@ -16,9 +16,23 @@ def _fmt(x, nd=2):
 def write_report(run_dir: Path) -> Path:
     run_dir = Path(run_dir)
     meta = json.loads((run_dir / "run_meta.json").read_text())
-    s = pd.read_csv(run_dir / "firm_summary.csv")
+    try:
+        s = pd.read_csv(run_dir / "firm_summary.csv")
+    except pd.errors.EmptyDataError:
+        s = pd.DataFrame()
+    if s.empty:
+        lines = [f"# Earnings forecasts and valuations - as of {meta['as_of']}", "",
+                 "**No firms in the sample today.**", "",
+                 f"Earnings announcements found: {meta.get('n_announcements_all', 'n/a')}; "
+                 f"in the Russell 3000 proxy: {meta.get('n_in_r3000_proxy', 'n/a')}; "
+                 "with at least one analyst estimate: 0.", "",
+                 "## Sources", ""] + [f"- {x}" for x in meta["sources"]]
+        p = run_dir / "report.md"
+        p.write_text("\n".join(lines) + "\n")
+        return p
     lines = [f"# Earnings forecasts and valuations - as of {meta['as_of']}", "",
-             f"Announcements (8-K Item 2.02) processed: {meta['n_announcements']}  ",
+             f"Firms analyzed: {meta['n_announcements']} (of {meta.get('n_announcements_all', 'n/a')} "
+             f"announcements; {meta.get('n_in_r3000_proxy', 'n/a')} in the Russell 3000 proxy)  ",
              f"Panel training data through calendar quarter: {meta['train_end_quarter']}  ",
              f"10y Treasury {_fmt(100 * meta['macro'].get('rf_10y', np.nan))}%, "
              f"Damodaran implied ERP {_fmt(100 * meta['macro'].get('erp', np.nan))}%, "

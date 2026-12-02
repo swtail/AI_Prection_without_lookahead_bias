@@ -443,6 +443,12 @@ def announcements(day: str, as_of: pd.Timestamp) -> list[sec.Announcement]:
     return out
 
 
+def _frame(rows: list[dict], columns: list[str]) -> pd.DataFrame:
+    if rows:
+        return pd.DataFrame(rows)
+    return pd.DataFrame(columns=list(dict.fromkeys(columns)))
+
+
 def run(day: str, out_dir: str = "outputs", limit: int | None = None,
         state_dir: str | None = "state") -> Path:
     as_of = pd.Timestamp(f"{day} {CUTOFF}", tz="America/New_York")
@@ -460,8 +466,9 @@ def run(day: str, out_dir: str = "outputs", limit: int | None = None,
         if c.get("n_analysts", 0) >= 1:
             kept.append(a)
             cov[a.cik] = c
+    n_r3 = sum(a.cik in r3.index for a in anns)
     log.info("sample: %d announcements -> %d in Russell 3000 proxy -> %d with analyst coverage",
-             n_all, sum(a.cik in r3.index for a in anns), len(kept))
+             n_all, n_r3, len(kept))
     anns = kept[:limit] if limit else kept
     log.info("%d earnings announcements (8-K Item 2.02) on %s up to 19:00 ET", len(anns), day)
     state = StateStore(state_dir) if state_dir else None
@@ -489,10 +496,14 @@ def run(day: str, out_dir: str = "outputs", limit: int | None = None,
                 for k, v in prm.items():
                     rec[f"param_{info}_{k}"] = v
         summaries.append(rec)
-    pd.DataFrame(summaries).to_csv(out / "firm_summary.csv", index=False)
-    pd.DataFrame(fcs).to_csv(out / "eps_forecasts.csv", index=False)
-    pd.DataFrame(vals).to_csv(out / "valuations.csv", index=False)
-    meta = {"as_of": str(as_of), "n_announcements": len(anns), "n_announcements_all": n_all, "train_end_quarter": str(ctx.train_end),
+    # Always write headers, so days with no firms in the sample still produce readable files.
+    from .export import SUMMARY_COLS, VAL_COLS
+    _frame(summaries, ["cik", "name", "status"] + SUMMARY_COLS).to_csv(out / "firm_summary.csv", index=False)
+    _frame(fcs, ["cik", "ticker", "name", "info_set", "window_years", "horizon_q", "eps", "period_end_est"]) \
+        .to_csv(out / "eps_forecasts.csv", index=False)
+    _frame(vals, ["cik", "name", "window_years"] + VAL_COLS).to_csv(out / "valuations.csv", index=False)
+    meta = {"as_of": str(as_of), "n_announcements": len(anns), "n_announcements_all": n_all,
+            "n_in_r3000_proxy": n_r3, "train_end_quarter": str(ctx.train_end),
             "panel_rows": int(len(ctx.panel)), "macro": ctx.macro,
             "sources": ["Nasdaq/Zacks earnings calendar (announcement dates) and analyst estimates",
                         "SEC EDGAR XBRL companyfacts/frames/submissions, 8-K Item 2.02 text",
