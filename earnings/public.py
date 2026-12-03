@@ -183,6 +183,8 @@ def daily_prices(ticker: str, start="2010-01-01", end=None, asset="stocks") -> p
 
 def price_as_of(ticker: str, as_of) -> tuple[float, pd.Timestamp] | tuple[None, None]:
     s = daily_prices(ticker, start=pd.Timestamp(as_of) - pd.Timedelta(days=14), end=as_of)
+    if s.empty:  # no quotes (e.g. delisted or OTC); an empty series has no date index
+        return None, None
     s = s[s.index <= pd.Timestamp(as_of)]
     return (float(s.iloc[-1]), s.index[-1]) if len(s) else (None, None)
 
