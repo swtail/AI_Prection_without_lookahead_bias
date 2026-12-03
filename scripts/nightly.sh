@@ -50,7 +50,7 @@ git worktree prune
 git worktree add -q -B analysis-state "$STATE_WT" origin/analysis-state
 
 export EARNINGS_AI_MODEL="${EARNINGS_AI_MODEL:-unknown}" EARNINGS_AI_EFFORT="${EARNINGS_AI_EFFORT:-unknown}"
-if ! python3 -W ignore -m earnings.pipeline --date "$DAY" --out "$STATE_WT/outputs" --state "$STATE_WT/state"; then
+if ! python3 -W ignore -m earnings.pipeline --date "$DAY" --universe "${EARNINGS_UNIVERSE:-all}" --out "$STATE_WT/outputs" --state "$STATE_WT/state"; then
   echo "RESULT error $DAY pipeline failed"
   exit 1
 fi

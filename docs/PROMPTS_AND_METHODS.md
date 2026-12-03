@@ -28,10 +28,12 @@ The researcher typed these instructions into the agent's prompt window. Spelling
 | 16 | should not use 8k filing because it can be later than actual earnings announcement date |
 | 17 | I need to get today's earnings announcement dates for US firms |
 | 18 | can you not ask me to approve and allow? |
+| 19 | what if not russell 3000 but all fimrs ? even without analyst coverage? i think this would be helpful. |
 
 **Design decisions taken by the agent in response, so they can be reported:**
 - **Universe.** The official Russell 3000 list is proprietary, and iShares blocks automated downloads of its IWV holdings. The sample therefore uses a Russell 3000 *proxy*: the 3,000 largest U.S. SEC filers by public float as reported on the 10-K cover page (XBRL `dei:EntityPublicFloat`). Royalty trusts, ETFs and funds are excluded. XBRL scale errors are corrected when float exceeds 300× book equity.
 - **Analyst following.** Coverage is taken from Nasdaq's public analyst API (estimates by Zacks), keeping firms with at least one estimate. Yahoo Finance has no official API. I/B/E/S via WRDS needs a PostgreSQL connection with two-factor authentication, which an unattended cloud run cannot provide. A WRDS (I/B/E/S) export can replace the Nasdaq source when supplied.
+- **Sample widened to all announcing firms (prompt 19, from the 12/3 run).** By default the pipeline now analyzes every firm that announces that day and can be matched to an SEC filer, with no size filter and no analyst-coverage filter. Each firm still carries `in_r3000_proxy`, `r3000_rank` and `n_analysts`, so the earlier sample can be recovered by filtering. The earlier rule is still available with `--universe r3000` (nightly: `EARNINGS_UNIVERSE=r3000`).
 - **Cutoff.** The run uses 23:59 ET. EDGAR stops accepting filings at 22:00 ET, so every same-day announcement is included.
 - **Announcement dates.** In response to prompt 16, announcement dates are taken from the earnings calendar (Nasdaq; data by Zacks), which gives the press-release date. An Item 2.02 8-K may be filed up to four business days after the release. The 8-K is used only as the source of press-release text, and only when it was accepted before the cutoff. Otherwise no preliminary EPS is used for that quarter.
 - **Sample on 2026-11-19.**

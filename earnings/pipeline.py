@@ -376,7 +376,7 @@ def _backfill_note(as_of) -> str | None:
             "calendar are snapshots taken at run time (the public API has no history).")
 
 
-def run_spec(ctx: "Context", as_of, n: int) -> dict:
+def run_spec(ctx: "Context", as_of, n: int, universe_rule: str = "all") -> dict:
     import os
     import platform
     return {
@@ -389,7 +389,7 @@ def run_spec(ctx: "Context", as_of, n: int) -> dict:
                      "model": os.environ.get("EARNINGS_AI_MODEL", "unspecified"),
                      "effort": os.environ.get("EARNINGS_AI_EFFORT", "unspecified")},
         "announcement_rule": f"firms on the Nasdaq/Zacks earnings calendar for the run date (press-release date), plus any 8-K Item 2.02 accepted by {CUTOFF} US/Eastern; 8-K text used only if accepted by the cutoff",
-        "sample_filter": "Russell 3000 proxy (top 3,000 US filers by 10-K public float) and >=1 analyst estimate (Nasdaq/Zacks)",
+        "sample_filter": SAMPLE_RULES[universe_rule],
         "estimation_windows_years": list(WINDOWS),
         "horizons_quarters": list(F.HORIZONS),
         "information_sets": {
@@ -449,8 +449,17 @@ def _frame(rows: list[dict], columns: list[str]) -> pd.DataFrame:
     return pd.DataFrame(columns=list(dict.fromkeys(columns)))
 
 
+SAMPLE_RULES = {
+    "all": "every announcing SEC filer on the calendar or with an Item 2.02 8-K (no size or coverage "
+           "filter); in_r3000_proxy, r3000_rank and n_analysts are recorded for filtering afterwards",
+    "r3000": "Russell 3000 proxy (top 3,000 US filers by 10-K public float) and >=1 analyst estimate (Nasdaq/Zacks)",
+}
+
+
 def run(day: str, out_dir: str = "outputs", limit: int | None = None,
-        state_dir: str | None = "state") -> Path:
+        state_dir: str | None = "state", universe_rule: str = "all") -> Path:
+    if universe_rule not in SAMPLE_RULES:
+        raise ValueError(f"universe must be one of {sorted(SAMPLE_RULES)}")
     as_of = pd.Timestamp(f"{day} {CUTOFF}", tz="America/New_York")
     anns = announcements(day, as_of)
     n_all = len(anns)
@@ -460,15 +469,21 @@ def run(day: str, out_dir: str = "outputs", limit: int | None = None,
     r3 = universe.set_index("cik")
     kept, cov = [], {}
     for a in anns:
-        if a.cik not in r3.index:
+        in_r3 = a.cik in r3.index
+        if universe_rule == "r3000" and not in_r3:
             continue
-        c = coverage(sec.profile(a.cik).ticker)
-        if c.get("n_analysts", 0) >= 1:
-            kept.append(a)
-            cov[a.cik] = c
+        try:
+            c = coverage(sec.profile(a.cik).ticker)
+        except Exception:  # noqa: BLE001 - coverage is a tag here, not a reason to drop the firm
+            c = {"n_analysts": 0}
+        if universe_rule == "r3000" and c.get("n_analysts", 0) < 1:
+            continue
+        kept.append(a)
+        cov[a.cik] = c
     n_r3 = sum(a.cik in r3.index for a in anns)
-    log.info("sample: %d announcements -> %d in Russell 3000 proxy -> %d with analyst coverage",
-             n_all, n_r3, len(kept))
+    n_cov = sum(cov[a.cik].get("n_analysts", 0) >= 1 for a in kept)
+    log.info("sample (%s): %d announcements -> %d in Russell 3000 proxy; %d kept, %d of them with analyst coverage",
+             universe_rule, n_all, n_r3, len(kept), n_cov)
     anns = kept[:limit] if limit else kept
     log.info("%d earnings announcements (8-K Item 2.02) on %s up to 19:00 ET", len(anns), day)
     state = StateStore(state_dir) if state_dir else None
@@ -480,8 +495,11 @@ def run(day: str, out_dir: str = "outputs", limit: int | None = None,
         log.info("  %s (%s)", a.name, a.cik)
         try:
             rec = run_firm(ctx, a)
-            rec.update({"r3000_rank": int(r3.loc[a.cik, "rank"]),
-                        "public_float": float(r3.loc[a.cik, "public_float"]), **cov[a.cik]})
+            in_r3 = a.cik in r3.index
+            rec.update({"in_r3000_proxy": in_r3,
+                        "r3000_rank": int(r3.loc[a.cik, "rank"]) if in_r3 else None,
+                        "public_float": float(r3.loc[a.cik, "public_float"]) if in_r3 else None,
+                        **cov[a.cik]})
         except Exception as e:  # noqa: BLE001 - one bad filer must not stop the run
             rec = {"cik": a.cik, "name": a.name, "status": f"error: {e}",
                    "trace": traceback.format_exc(limit=3)}
@@ -503,7 +521,8 @@ def run(day: str, out_dir: str = "outputs", limit: int | None = None,
         .to_csv(out / "eps_forecasts.csv", index=False)
     _frame(vals, ["cik", "name", "window_years"] + VAL_COLS).to_csv(out / "valuations.csv", index=False)
     meta = {"as_of": str(as_of), "n_announcements": len(anns), "n_announcements_all": n_all,
-            "n_in_r3000_proxy": n_r3, "train_end_quarter": str(ctx.train_end),
+            "n_in_r3000_proxy": n_r3, "n_with_analyst_coverage": n_cov, "universe": universe_rule,
+            "train_end_quarter": str(ctx.train_end),
             "panel_rows": int(len(ctx.panel)), "macro": ctx.macro,
             "sources": ["Nasdaq/Zacks earnings calendar (announcement dates) and analyst estimates",
                         "SEC EDGAR XBRL companyfacts/frames/submissions, 8-K Item 2.02 text",
@@ -511,7 +530,7 @@ def run(day: str, out_dir: str = "outputs", limit: int | None = None,
                         "Damodaran implied ERP", "Kenneth French FF48 SIC definitions",
                         "Nasdaq public quote API (daily close)"]}
     (out / "run_meta.json").write_text(json.dumps(meta, indent=2, default=str))
-    spec = run_spec(ctx, as_of, len(anns))
+    spec = run_spec(ctx, as_of, len(anns), universe_rule)
     (out / "run_spec.json").write_text(json.dumps(spec, indent=2, default=str))
     if state:
         state.write_json(spec, "runs", day, "run_spec.json")
@@ -532,13 +551,15 @@ def main():
     ap.add_argument("--out", default="outputs")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--state", default="state")
+    ap.add_argument("--universe", choices=sorted(SAMPLE_RULES), default="all",
+                    help="all: every announcing filer (default); r3000: Russell 3000 proxy with analyst coverage")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     from .calendar import is_trading_day
     if not is_trading_day(pd.Timestamp(args.date)):
         log.info("%s is not an NYSE trading day; nothing to do", args.date)
         return
-    print(run(args.date, args.out, args.limit, args.state))
+    print(run(args.date, args.out, args.limit, args.state, args.universe))
 
 
 if __name__ == "__main__":
