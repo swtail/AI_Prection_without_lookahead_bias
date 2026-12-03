@@ -496,7 +496,10 @@ def run(day: str, out_dir: str = "outputs", limit: int | None = None,
         try:
             rec = run_firm(ctx, a)
             in_r3 = a.cik in r3.index
+            covered = cov[a.cik].get("n_analysts", 0) >= 1
             rec.update({"in_r3000_proxy": in_r3,
+                        "has_analyst_coverage": covered,
+                        "r3000_and_covered": in_r3 and covered,  # the original (pre-12/3) sample rule
                         "r3000_rank": int(r3.loc[a.cik, "rank"]) if in_r3 else None,
                         "public_float": float(r3.loc[a.cik, "public_float"]) if in_r3 else None,
                         **cov[a.cik]})

@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 SUMMARY_COLS = [
-    "ticker", "name", "cik", "ff48", "in_r3000_proxy", "r3000_rank", "n_analysts", "announced_at", "latest_quarter_end",
+    "ticker", "name", "cik", "ff48", "in_r3000_proxy", "has_analyst_coverage", "r3000_and_covered", "r3000_rank", "n_analysts", "announced_at", "latest_quarter_end",
     "eps_latest", "release_eps_used", "eps_ttm", "consensus_q1_period", "consensus_q1_eps",
     "consensus_fy1_period", "consensus_fy1_eps",
     "eps_firm_10y_4q_sum", "eps_industry_10y_4q_sum", "eps_country_10y_4q_sum", "eps_all_10y_4q_sum",

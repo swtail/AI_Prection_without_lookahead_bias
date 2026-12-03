@@ -87,7 +87,7 @@ export EARNINGS_USER_AGENT="YourLab research contact@yourlab.org"   # SEC requir
 python -m earnings.pipeline --date 2026-11-19 --out outputs --state state
 ```
 
-- **Sample:** every firm announcing earnings that day (earnings calendar, plus Item 2.02 8-Ks accepted by the cutoff) that maps to an SEC filer. Russell 3000 proxy membership (`in_r3000_proxy`, `r3000_rank`) and analyst coverage (`n_analysts`) are recorded for each firm. `--universe r3000` restores the old filter: Russell 3000 proxy members with at least one analyst estimate.
+- **Sample:** every firm announcing earnings that day (earnings calendar, plus Item 2.02 8-Ks accepted by the cutoff) that maps to an SEC filer. Each firm carries indicator variables: `in_r3000_proxy` (in the Russell 3000 proxy), `has_analyst_coverage` (at least one analyst estimate) and `r3000_and_covered` (both, which was the original sample rule), plus `r3000_rank` and `n_analysts`. `--universe r3000` restores the old filter: Russell 3000 proxy members with at least one analyst estimate.
 - **Forecasts:** three information sets (firm; firm + industry; firm + industry + country) × 5- and 10-year windows × horizons 1–4.
 - **Valuation:** residual income (RIM), discounted cash flow (DCF), and the Empirical-Persistence RIM (EP-RIM), under firm / industry / country / all parameter sets. Each value is compared with the stock price (V/P).
 - **Outputs** in `outputs/<date>/`: `firm_summary.csv`, `eps_forecasts.csv`, `valuations.csv`, `report.md`, `run_meta.json`, `run_spec.json`.
