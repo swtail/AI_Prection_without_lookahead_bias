@@ -25,21 +25,24 @@ def write_report(run_dir: Path) -> Path:
                  "**No firms in the sample today.**", "",
                  f"Earnings announcements found: {meta.get('n_announcements_all', 'n/a')}; "
                  f"in the Russell 3000 proxy: {meta.get('n_in_r3000_proxy', 'n/a')}; "
-                 "with at least one analyst estimate: 0.", "",
+                 f"with at least one analyst estimate: {meta.get('n_with_analyst_coverage', 0)}.", "",
                  "## Sources", ""] + [f"- {x}" for x in meta["sources"]]
         p = run_dir / "report.md"
         p.write_text("\n".join(lines) + "\n")
         return p
     lines = [f"# Earnings forecasts and valuations - as of {meta['as_of']}", "",
              f"Firms analyzed: {meta['n_announcements']} (of {meta.get('n_announcements_all', 'n/a')} "
-             f"announcements; {meta.get('n_in_r3000_proxy', 'n/a')} in the Russell 3000 proxy)  ",
+             f"announcements; {meta.get('n_in_r3000_proxy', 'n/a')} in the Russell 3000 proxy; "
+             f"{meta.get('n_with_analyst_coverage', 'n/a')} with analyst coverage; "
+             f"universe: {meta.get('universe', 'r3000')})  ",
              f"Panel training data through calendar quarter: {meta['train_end_quarter']}  ",
              f"10y Treasury {_fmt(100 * meta['macro'].get('rf_10y', np.nan))}%, "
              f"Damodaran implied ERP {_fmt(100 * meta['macro'].get('erp', np.nan))}%, "
              f"real GDP growth (yoy, real-time vintage) {_fmt(100 * meta['macro'].get('real_gdp_growth_yoy', np.nan))}%",
              "", "## EPS forecasts (diluted, 10-year estimation window) and target prices", "",
              "| Ticker | Name | FF48 | Last EPS | Release used | Firm 4Q | Firm+Ind 4Q | +Country 4Q | All 4Q "
-             "| Price | Target (all) | V/P |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+             "| Price | Target (all) | V/P | R3000 | Analysts |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for _, r in s.iterrows():
         if r.get("status") != "ok":
             continue
@@ -51,7 +54,9 @@ def write_report(run_dir: Path) -> Path:
             f"| {_fmt(r.get('eps_latest'))} | {'yes' if r.get('release_eps_used') else 'no'} "
             f"| {_fmt(r.get('eps_firm_10y_4q_sum'))} | {_fmt(r.get('eps_industry_10y_4q_sum'))} "
             f"| {_fmt(r.get('eps_country_10y_4q_sum'))} | {_fmt(r.get('eps_all_10y_4q_sum'))} "
-            f"| {_fmt(price)} | {_fmt(tp)} | {_fmt(vp)} |")
+            f"| {_fmt(price)} | {_fmt(tp)} | {_fmt(vp)} "
+            f"| {'yes' if str(r.get('in_r3000_proxy', True)) == 'True' else 'no'} "
+            f"| {_fmt(r.get('n_analysts'), 0)} |")
     skipped = s[s.get("status", pd.Series(dtype=str)) != "ok"]
     if len(skipped):
         lines += ["", "## Not forecast", ""]
