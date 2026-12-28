@@ -17,9 +17,9 @@ Once the journal has its own prefix, set `doi_source` to `null` and `doi_prefix`
 1. Create `papers/se1_<order>_<Surname>/` with `config.json` and `body.md` (copy `papers/_sample/`).
 2. Set `start_page` to the page after the previous paper's last page (paper 1 = 1).
 3. Run `./make_article.sh papers/<folder>`. It prints the page range and the next paper's start page. Read every `WARNING`.
-4. Look at the pages: `pdftoppm -r 110 -png output/<id>/<id>.pdf page`
+4. Look at the pages: `pdftoppm -r 110 -png output/<id>/*.pdf page`
 
-Finished files are in `output/<folder>/`. `papers/_*` folders are samples and never part of an issue.
+Finished files are in `output/<folder>/`, named journal_issue_author: `JHCS_2-1_JaneDoe.pdf`, or `JHCS_SpecialEdition2026_JaneDoe.pdf` for a special edition. The author comes from `authors` in `config.json`. `papers/_*` folders are samples and never part of an issue.
 
 ## After any change to the template
 Run `./rebuild_all.sh`. It rebuilds every paper, reports any page range that moved and any gap or overlap, and updates the table below. If a move is intended, delete `page_ranges.json` and run it again.

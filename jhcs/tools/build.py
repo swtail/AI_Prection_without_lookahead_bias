@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one JHCS article: papers/<id>/{config.json,body.md} -> output/<id>/<id>.docx + .pdf
+"""Build one JHCS article: papers/<id>/{config.json,body.md} -> output/<id>/JHCS_<issue>_<Author>.docx + .pdf
 
 usage: build.py papers/<id> [--end-page N]
 pandoc parses body.md; this script writes every Word element itself, so all papers share one format.
@@ -664,6 +664,16 @@ def make_doi(iss, cfg, folder, warn):
     if not pre: warn("no doi_prefix in issue.json: the DOI is incomplete and must not be published")
     return f"{pre or '[DOI PREFIX]'}/{iss['abbreviation'].lower()}.{iss['year']}.{code}.{n:02d}"
 
+def file_stem(iss, cfg):
+    """JHCS_2-1_JaneDoe, or JHCS_SpecialEdition2026_JaneDoe; two authors are both named, three or more become EtAl."""
+    w = lambda t: re.sub(r"[^\w-]", "", str(t))
+    names = [w(a["name"]) for a in cfg["authors"]]
+    who = "-".join(names) if len(names) < 3 else names[0] + "-EtAl"
+    if iss.get("special_edition"): issue = w(iss["special_edition"]) + str(iss["year"])
+    else: issue = "-".join(w(x) for x in (iss.get("volume"), iss.get("number")) if x) or str(iss["year"])
+    return f"{iss['abbreviation']}_{issue}_{who}"
+
+
 def zenodo_sheet(iss, cfg, pages, body, path):
     """The details to paste into Zenodo's upload form."""
     ab = "\n\n".join((f"{l.rstrip('.:')}. " if l else "") + plain(t) for l, t in body.abstract)
@@ -764,7 +774,10 @@ def main():
         for x in root.iter(qn("wp:inline")):
             for k in ("distT", "distB", "distL", "distR"): x.set(k, "0")
     cp = doc.core_properties; cp.title, cp.author, cp.subject = cfg["title"], ", ".join(x["name"] for x in cfg["authors"]), f"{iss['journal']}, {vol}"; cp.keywords = ", ".join(cfg["keywords"]); cp.comments = ""
-    out = ROOT / "output" / folder.name; out.mkdir(parents=True, exist_ok=True); dx = out / f"{folder.name}.docx"; doc.save(dx)
+    out = ROOT / "output" / folder.name; out.mkdir(parents=True, exist_ok=True); dx = out / f"{file_stem(iss, cfg)}.docx"
+    for f in [*out.glob("*.docx"), *out.glob("*.pdf")]:      # drop this paper's earlier builds under a previous name
+        if f.stem != dx.stem and f.stem.startswith((folder.name, iss["abbreviation"] + "_")): f.unlink()
+    doc.save(dx)
     if iss.get("doi_source") == "zenodo": zenodo_sheet(iss, cfg, pages, body, out / "zenodo_details.txt")
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / dx.name; drops = pdf_variant(dx, src, body.placed, warn)
