@@ -34,8 +34,7 @@ _No papers yet._
 |---|---|
 | Headings | `#`, `##`, `###`, with the author's own numbering typed in |
 | Equation | `$$ ... \tag{3}$$` (numbered), `$$...$$`, inline `$...$`, all LaTeX |
-| Table | `::: {.table}`, pipe table, `Table: Table 1. Title`, note paragraph, `:::`. Optional `widths="1,3,1"` or `size=8`. Escape `1\. Awareness` |
-  Table option `rules="4,8"` draws a thin line after body rows 4 and 8, to separate groups.
+| Table | `::: {.table}`, pipe table, `Table: Table 1. Title`, note paragraph, `:::`. Optional `widths="1,3,1"` or `size=8`, or `rules="4,8"` for a thin line after body rows 4 and 8. Escape `1\. Awareness` |
 | Figure | `![Figure 1. Caption](fig1.png){width=5in alt="..."}` |
 | Code | fenced block, `` ``` {.python caption="Listing 1. ..."} `` (never reflowed; long lines shrink) |
 | Quote | `> text` |
