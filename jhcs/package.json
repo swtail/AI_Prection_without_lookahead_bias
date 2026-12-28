@@ -1,0 +1,1 @@
+{ "name": "jhcs-toolkit", "private": true, "dependencies": { "mathjax": "^4.0.0", "@mathjax/mathjax-stix2-font": "^4.0.0" } }
