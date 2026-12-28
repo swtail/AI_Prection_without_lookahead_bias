@@ -9,5 +9,5 @@
   "year": "[YEAR]",
   "publication_date": "[Month DD, YYYY]",
   "logo": "assets/logo.png",
-  "logo_approved": false
+  "logo_approved": true
 }
