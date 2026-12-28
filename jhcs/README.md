@@ -1,0 +1,44 @@
+# JHCS article toolkit
+
+Turns accepted manuscripts into published-version articles (PDF + editable Word) in the JHCS house format.
+
+## Each issue
+1. Fill in `issue.json`: volume, number, year, publication date (`Month DD, YYYY`). Leave `website` and `issn` as `null` until they exist; they then appear in the masthead by themselves.
+2. Set `logo_approved` to `true` once the seal is approved. Until then the masthead shows `[LOGO]`.
+
+## Each paper
+1. Create `papers/<vol>-<no>_<order>_<Surname>/` with `config.json` and `body.md` (copy `papers/_sample/`).
+2. Set `start_page` to the page after the previous paper's last page (paper 1 = 1).
+3. Run `./make_article.sh papers/<folder>`. It prints the page range and the next paper's start page. Read every `WARNING`.
+4. Look at the pages: `pdftoppm -r 110 -png output/<id>/<id>.pdf page`
+
+Finished files are in `output/<folder>/`. `papers/_*` folders are samples and never part of an issue.
+
+## After any change to the template
+Run `./rebuild_all.sh`. It rebuilds every paper, reports any page range that moved and any gap or overlap, and updates the table below. If a move is intended, delete `page_ranges.json` and run it again.
+
+## Page ranges
+<!-- ranges -->
+_No papers yet._
+<!-- /ranges -->
+
+## Writing `body.md`
+| Element | How |
+|---|---|
+| Headings | `#`, `##`, `###`, with the author's own numbering typed in |
+| Equation | `$$ ... \tag{3}$$` (numbered), `$$...$$`, inline `$...$`, all LaTeX |
+| Table | `::: {.table}`, pipe table, `Table: Table 1. Title`, note paragraph, `:::`. Optional `widths="1,3,1"` or `size=8`. Escape `1\. Awareness` |
+| Figure | `![Figure 1. Caption](fig1.png){width=5in alt="..."}` |
+| Code | fenced block, `` ``` {.python caption="Listing 1. ..."} `` (never reflowed; long lines shrink) |
+| Quote | `> text` |
+| Survey items / transcript | `::: {.survey}` / `::: {.transcript}` ... `:::` |
+| References | paragraphs under a `# References` heading |
+| Appendix | `# Appendix A. ...` (the first one starts a new page) |
+
+Placeholders such as `[Month DD, YYYY]`, `[DOI]`, `[SCHOOL ...]`, `[TO CONFIRM ...]` are highlighted yellow in the output.
+
+## How equations work
+The Word file has native, editable equations. The PDF shows the same LaTeX typeset by MathJax, because LibreOffice misreads many Word equations. So change an equation in `body.md` and rebuild; exporting the Word file to PDF from LibreOffice will show wrong symbols.
+
+## Setup on a new machine
+`npm install` here; `pip install python-docx lxml pillow pymupdf`; pandoc, LibreOffice Writer, Node, and the fonts Cambria (or Caladea, its same-width substitute) and JetBrains Mono. `tools/make_logo.py` (needs Playwright) redraws the seal.

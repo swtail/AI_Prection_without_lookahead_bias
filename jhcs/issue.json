@@ -1,0 +1,13 @@
+{
+  "journal": "Journal of High School Computer Science",
+  "abbreviation": "JHCS",
+  "tagline": "A Peer-Reviewed Journal of Student Research in Computer Science",
+  "website": null,
+  "issn": null,
+  "volume": "[X]",
+  "number": "[Y]",
+  "year": "[YEAR]",
+  "publication_date": "[Month DD, YYYY]",
+  "logo": "assets/logo.png",
+  "logo_approved": false
+}

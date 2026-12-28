@@ -1,0 +1,7 @@
+node_modules/
+output/
+__pycache__/
+# this repository is public: never commit manuscripts or finished papers
+papers/*
+!papers/_sample/
+page_ranges.json

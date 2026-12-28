@@ -1,0 +1,21 @@
+{
+  "title": "Template Test Document: Not a Real Article, Used Only to Check the House Format",
+  "short_title": "Template Test Document",
+  "article_type": "Original Research Article",
+  "authors": [{"name": "[AUTHOR ONE]", "affiliations": [1]}, {"name": "[AUTHOR TWO]", "affiliations": [1, 2]}],
+  "affiliations": ["[SCHOOL ONE, City, Country]", "[SCHOOL TWO, City, Country]"],
+  "correspondence": "[EMAIL]",
+  "citation_authors": "[AUTHOR ONE], & [AUTHOR TWO]",
+  "received": "[Month DD, YYYY]",
+  "accepted": "[Month DD, YYYY]",
+  "doi": null,
+  "keywords": ["template", "house format", "test document"],
+  "abstract": [
+    {"label": "Background", "text": "This is filler text. It exists to show how a structured abstract looks in the journal's format, with a bold run-in label at the start of each part and normal text after it, and maths such as $O(n^2)$."},
+    {"label": "Methods", "text": "Every element the journal uses appears at least once: headings, tables, a figure, equations, code, quotes, lists, survey items, a transcript and references."},
+    {"label": "Results", "text": "No results are reported. All numbers in this document are counting numbers with no meaning."},
+    {"label": "Conclusions", "text": "This document must never be published. It is kept with the template so that later changes can be checked against it."}
+  ],
+  "data_availability": "Not applicable (test document).",
+  "start_page": 1
+}
