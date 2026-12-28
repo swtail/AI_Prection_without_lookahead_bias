@@ -42,6 +42,8 @@ _No papers yet._
 | References | paragraphs under a `# References` heading |
 | Appendix | `# Appendix A. ...` (the first one starts a new page) |
 
+The first date in Article history prints as "Submitted"; put `"received_label": "Received"` in a paper's `config.json` to change it.
+
 Placeholders such as `[Month DD, YYYY]`, `[DOI]`, `[SCHOOL ...]`, `[TO CONFIRM ...]` are highlighted yellow in the output.
 
 ## How equations work

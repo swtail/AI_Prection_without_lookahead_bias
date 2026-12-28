@@ -720,7 +720,7 @@ def front(doc, body, iss, cfg, pages, warn):
         p = a.add_paragraph(style="Info Text")
         if k: styled(p, k + ": ", italic=True)
         text_run(p, v)
-    head("Article history"); info("Received", cfg["received"])
+    head("Article history"); info(cfg.get("received_label", "Submitted"), cfg["received"])
     if cfg.get("revised"): info("Revised", cfg["revised"])
     info("Accepted", cfg["accepted"]); info("Published", iss["publication_date"])
     head("Keywords"); [info(None, k) for k in cfg["keywords"]]
