@@ -120,7 +120,7 @@ def hyperlink(par, url, text, size=None):
     par._p.append(h); h.append(r._r)
     return r
 
-PLACE = re.compile(r"(\[(?:Month DD, YYYY|DOI|YEAR|X|Y|AUTHOR[^\]]*|SCHOOL[^\]]*|EMAIL|TO CONFIRM[^\]]*)\])")
+PLACE = re.compile(r"(\[(?:Month DD, YYYY|DOI|DOI PREFIX|YEAR|X|Y|AUTHOR[^\]]*|SCHOOL[^\]]*|EMAIL|TO CONFIRM[^\]]*)\])")
 def text_run(par, text, **fmt):
     """Text, with any unresolved placeholder highlighted so it cannot be missed."""
     for i, s in enumerate(PLACE.split(text)):
@@ -642,6 +642,18 @@ def header_footer(doc, iss, cfg, volline, warn):
         text_run(p, f"© {iss['year']} The Author(s). Published by the {iss['journal']}.", size=7.8, color=GREY)
         styled(p, "\t"); field(p, "PAGE", str(cfg["start_page"]), size=Pt(9), bold=True, color=BLUE)
 
+def make_doi(iss, cfg, folder, warn):
+    """prefix/jhcs.<year>.<issue code>.<paper order>. The prefix must be the one issued to the journal: never invent it.
+    No page numbers in the DOI, because pages can move and a DOI must not."""
+    if cfg.get("doi"): return cfg["doi"].removeprefix("https://doi.org/")
+    m = re.search(r"_(\d+)_", folder.name); n = cfg.get("order") or (int(m[1]) if m else None)
+    if not n: sys.exit("ERROR: no paper order for the DOI: name the folder <issue>_<NN>_<Surname> or set 'order'")
+    code = iss.get("issue_code") or f"{iss['volume']}.{iss['number']}"
+    pre = iss.get("doi_prefix")
+    if pre and not re.fullmatch(r"10\.\d{4,9}", pre): sys.exit(f"ERROR: not a DOI prefix: {pre}")
+    if not pre: warn("no doi_prefix in issue.json: the DOI is incomplete and must not be published")
+    return f"{pre or '[DOI PREFIX]'}/{iss['abbreviation'].lower()}.{iss['year']}.{code}.{n:02d}"
+
 def front(doc, body, iss, cfg, pages, warn):
     P = lambda s: doc.add_paragraph(style=s)
     styled(P("Kicker"), cfg.get("article_type", "Original Research Article").upper(), spacing=1.6)
@@ -667,10 +679,10 @@ def front(doc, body, iss, cfg, pages, warn):
     if cfg.get("revised"): info("Revised", cfg["revised"])
     info("Accepted", cfg["accepted"]); info("Published", iss["publication_date"])
     head("Keywords"); [info(None, k) for k in cfg["keywords"]]
-    doi = cfg.get("doi") or "[DOI]"; real = doi.startswith("10.")
+    doi = cfg["doi"]; real = doi.startswith("10.") and "[" not in doi
     head("DOI")
     if real: hyperlink(a.add_paragraph(style="Info Text"), "https://doi.org/" + doi, doi)
-    else: info(None, "[DOI]")
+    else: info(None, doi)
     if cfg.get("data_availability"): head("Data & code availability"); info(None, cfg["data_availability"])
     q = b.paragraphs[0]; q.style = "Abstract Head"; styled(q, "Abstract")
     for label, text in body.abstract:
@@ -680,8 +692,8 @@ def front(doc, body, iss, cfg, pages, warn):
     p = P("Cite"); styled(p, "Cite this article: ", bold=True, color=BLUE)
     title = cfg["title"]; text_run(p, f"{cfg['citation_authors']} ({iss['year']}). {title}{'' if title[-1] in '?!.' else '.'} ")
     styled(p, iss["journal"], italic=True); styled(p, ", "); text_run(p, str(iss["volume"]), italic=True)
-    text_run(p, f"({iss['number']}), {pages}. ")
-    hyperlink(p, "https://doi.org/" + doi, "https://doi.org/" + doi) if real else text_run(p, "https://doi.org/[DOI]")
+    text_run(p, f"({iss.get('special_edition') or iss['number']}), {pages}. ")
+    hyperlink(p, "https://doi.org/" + doi, "https://doi.org/" + doi) if real else text_run(p, "https://doi.org/" + doi)
     borders(p._p.get_or_add_pPr(), bottom=("single", 4, 5, GOLD))
 
     # date sanity
@@ -700,12 +712,13 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("paper"); ap.add_argument("--end-page", type=int); a = ap.parse_args()
     folder = Path(a.paper).resolve(); iss = json.loads((ROOT / "issue.json").read_text()); cfg = json.loads((folder / "config.json").read_text())
     msgs = []; warn = lambda m: msgs.append(m) if m not in msgs else None
+    cfg["doi"] = make_doi(iss, cfg, folder, warn)
     for n, ln in enumerate((folder / "body.md").read_text().splitlines(), 1):
         if LEFTOVER.search(ln): warn(f"possible peer-review leftover, body.md line {n}: {ln.strip()[:70]}")
     s, e = cfg["start_page"], a.end_page or cfg["start_page"]
     pages = f"{s}–{e}" if e != s else str(s)
     doc = Document(); make_styles(doc)
-    vol = f"Vol. {iss['volume']}, No. {iss['number']} ({iss['year']}), {'pp.' if e != s else 'p.'} {pages}"
+    vol = f"Vol. {iss['volume']}, {iss.get('special_edition') or 'No. ' + str(iss['number'])} ({iss['year']}), {'pp.' if e != s else 'p.'} {pages}"
     header_footer(doc, iss, cfg, vol, warn)
     body = Body(doc, folder, cfg, warn); front(doc, body, iss, cfg, pages, warn); body.blocks(body.ast["blocks"])
     z = doc.settings.element.find(qn("w:zoom"))

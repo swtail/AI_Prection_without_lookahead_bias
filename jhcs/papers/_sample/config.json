@@ -8,6 +8,7 @@
   "citation_authors": "[AUTHOR ONE], & [AUTHOR TWO]",
   "received": "[Month DD, YYYY]",
   "accepted": "[Month DD, YYYY]",
+  "order": 1,
   "doi": null,
   "keywords": ["template", "house format", "test document"],
   "abstract": [

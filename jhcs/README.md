@@ -6,8 +6,13 @@ Turns accepted manuscripts into published-version articles (PDF + editable Word)
 1. Fill in `issue.json`: volume, number, year, publication date (`Month DD, YYYY`). Leave `website` and `issn` as `null` until they exist; they then appear in the masthead by themselves.
 2. Set `logo_approved` to `true` once the seal is approved. Until then the masthead shows `[LOGO]`.
 
+3. Special edition: `special_edition` holds the label printed in place of "No. Y"; `issue_code` (`se1`) is its short code in DOIs. For a regular issue set `special_edition` to `null`, and `number` and `issue_code` to the new issue's values.
+
+## DOIs
+DOIs are generated as `<prefix>/jhcs.<year>.<issue_code>.<paper order>`, e.g. `<prefix>/jhcs.2099.se1.01`. Put the prefix issued by your registration agency in `doi_prefix`; until then the DOI prints as a yellow placeholder. A `doi` in a paper's `config.json` overrides it. A DOI works only once it is registered with a web address for the article, and must never change afterwards.
+
 ## Each paper
-1. Create `papers/<vol>-<no>_<order>_<Surname>/` with `config.json` and `body.md` (copy `papers/_sample/`).
+1. Create `papers/se1_<order>_<Surname>/` with `config.json` and `body.md` (copy `papers/_sample/`).
 2. Set `start_page` to the page after the previous paper's last page (paper 1 = 1).
 3. Run `./make_article.sh papers/<folder>`. It prints the page range and the next paper's start page. Read every `WARNING`.
 4. Look at the pages: `pdftoppm -r 110 -png output/<id>/<id>.pdf page`
