@@ -622,7 +622,7 @@ def header_footer(doc, iss, cfg, volline, warn):
         p.paragraph_format.line_spacing = Pt(58); p.paragraph_format.line_spacing_rule = LS.EXACTLY; styled(p, "[LOGO]", bold=True, color=GOLD, size=11)
     p = b.paragraphs[0]; p.style = "Running"
     styled(p, iss["journal"], size=17, bold=True, color=BLUE, small_caps=True)
-    p = b.add_paragraph(style="Running"); p.paragraph_format.space_before = Pt(2); styled(p, iss["tagline"], size=9, italic=True, color=GREY)
+    if iss.get("tagline"): p = b.add_paragraph(style="Running"); p.paragraph_format.space_before = Pt(2); styled(p, iss["tagline"], size=9, italic=True, color=GREY)
     p = b.add_paragraph(style="Running"); p.paragraph_format.space_before = Pt(3)
     line = volline + "".join(f"  ·  {x}" for x in (f"ISSN {iss['issn']}" if iss.get("issn") else None, iss.get("website")) if x)
     text_run(p, line, size=9, bold=True, color=GOLD)

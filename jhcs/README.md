@@ -3,7 +3,7 @@
 Turns accepted manuscripts into published-version articles (PDF + editable Word) in the JHCS house format.
 
 ## Each issue
-1. Fill in `issue.json`: volume, number, year, publication date (`Month DD, YYYY`). Leave `website` and `issn` as `null` until they exist; they then appear in the masthead by themselves.
+1. Fill in `issue.json`: volume, number, year, publication date (`Month DD, YYYY`). Leave `website` and `issn` as `null` until they exist; they then appear in the masthead by themselves. `tagline` is optional: `null` leaves it out.
 2. Set `logo_approved` to `true` once the seal is approved. Until then the masthead shows `[LOGO]`.
 
 3. Special edition: `special_edition` holds the label printed in place of "No. Y"; `issue_code` (`se1`) is its short code in DOIs. A special edition outside the volume sequence has `volume: null`, and no volume is printed. For a regular issue set `special_edition` to `null`, and `number` and `issue_code` to the new issue's values.
