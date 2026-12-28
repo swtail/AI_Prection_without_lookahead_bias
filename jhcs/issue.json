@@ -6,11 +6,11 @@
   "issn": null,
   "doi_source": "zenodo",
   "doi_prefix": null,
-  "volume": "[X]",
+  "volume": null,
   "number": null,
   "special_edition": "Special Edition",
   "issue_code": "se1",
-  "year": "[YEAR]",
+  "year": 2026,
   "publication_date": "[Month DD, YYYY]",
   "logo": "assets/logo.png",
   "logo_approved": true

@@ -6,7 +6,7 @@ Turns accepted manuscripts into published-version articles (PDF + editable Word)
 1. Fill in `issue.json`: volume, number, year, publication date (`Month DD, YYYY`). Leave `website` and `issn` as `null` until they exist; they then appear in the masthead by themselves.
 2. Set `logo_approved` to `true` once the seal is approved. Until then the masthead shows `[LOGO]`.
 
-3. Special edition: `special_edition` holds the label printed in place of "No. Y"; `issue_code` (`se1`) is its short code in DOIs. For a regular issue set `special_edition` to `null`, and `number` and `issue_code` to the new issue's values.
+3. Special edition: `special_edition` holds the label printed in place of "No. Y"; `issue_code` (`se1`) is its short code in DOIs. A special edition outside the volume sequence has `volume: null`, and no volume is printed. For a regular issue set `special_edition` to `null`, and `number` and `issue_code` to the new issue's values.
 
 ## DOIs
 `doi_source` is `zenodo`: for each paper, start a Zenodo draft, reserve its DOI and put it in `config.json` as `"doi": "10.5281/zenodo.<number>"`. The build rejects any other form and any DOI used twice, and writes `output/<id>/zenodo_details.txt` with the details for Zenodo's form. Publish the draft last, with the final PDF.

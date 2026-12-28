@@ -681,7 +681,7 @@ Licence: [TO CONFIRM with the authors, e.g. CC BY 4.0]
 Keywords: {', '.join(cfg['keywords'])}
 Publisher: {iss['journal']}
 Journal title: {iss['journal']}
-Volume: {iss['volume']}
+Volume: {iss.get('volume') or '(leave empty)'}
 Issue: {iss.get('special_edition') or iss['number']}
 Pages: {pages}
 """, encoding="utf-8")
@@ -723,8 +723,10 @@ def front(doc, body, iss, cfg, pages, warn):
         body.inl(p, text)
     p = P("Cite"); styled(p, "Cite this article: ", bold=True, color=BLUE)
     title = cfg["title"]; text_run(p, f"{cfg['citation_authors']} ({iss['year']}). {title}{'' if title[-1] in '?!.' else '.'} ")
-    styled(p, iss["journal"], italic=True); styled(p, ", "); text_run(p, str(iss["volume"]), italic=True)
-    text_run(p, f"({iss.get('special_edition') or iss['number']}), {pages}. ")
+    styled(p, iss["journal"], italic=True); styled(p, ", ")
+    part = iss.get("special_edition") or iss["number"]
+    if iss.get("volume"): text_run(p, str(iss["volume"]), italic=True); part = f"({part})"
+    text_run(p, f"{part}, {pages}. ")
     hyperlink(p, "https://doi.org/" + doi, "https://doi.org/" + doi) if real else text_run(p, "https://doi.org/" + doi)
     borders(p._p.get_or_add_pPr(), bottom=("single", 4, 5, GOLD))
 
@@ -750,7 +752,7 @@ def main():
     s, e = cfg["start_page"], a.end_page or cfg["start_page"]
     pages = f"{s}–{e}" if e != s else str(s)
     doc = Document(); make_styles(doc)
-    vol = f"Vol. {iss['volume']}, {iss.get('special_edition') or 'No. ' + str(iss['number'])} ({iss['year']}), {'pp.' if e != s else 'p.'} {pages}"
+    vol = f"{'Vol. ' + str(iss['volume']) + ', ' if iss.get('volume') else ''}{iss.get('special_edition') or 'No. ' + str(iss['number'])} ({iss['year']}), {'pp.' if e != s else 'p.'} {pages}"
     header_footer(doc, iss, cfg, vol, warn)
     body = Body(doc, folder, cfg, warn); front(doc, body, iss, cfg, pages, warn); body.blocks(body.ast["blocks"])
     z = doc.settings.element.find(qn("w:zoom"))
