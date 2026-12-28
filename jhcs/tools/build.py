@@ -349,6 +349,7 @@ class Body:
 
     def block(self, b, rest):
         t, c = b["t"], b.get("c")
+        self.after_eq, self.was_eq = getattr(self, "was_eq", False), t == "Para" and len(c) == 1 and c[0]["t"] == "Math"
         if t == "Header":
             lvl, txt = c[0], plain(c[2])
             p = self.p(f"Heading {min(lvl, 3)}"); self.inl(p, c[2])
@@ -363,6 +364,7 @@ class Body:
             elif len(c) == 1 and c[0]["t"] == "Image": self.figure(c[0])
             elif self.refs: self.inl(self.p("Reference"), c)
             else:
+                if self.after_eq and c[0]["t"] in ("Str", "Emph") and plain(c[:1])[:1].islower(): self.after_heading = True   # "where x is ..." continues the sentence
                 # display math inside a paragraph gets its own line
                 part = []
                 for x in c + [None]:
@@ -516,7 +518,7 @@ class Body:
         floor, want, isnum = [], [], []
         for j in range(nc):
             col = [r[j] for r in txt]; bodyc = [s for s in col[nh:] if s.strip()]
-            word = max((len(w) for s in col for w in s.split()), default=1)
+            word = max((len(w) for s in col for w in re.split(r'[ \n]+', s)), default=1)
             isnum.append(bool(bodyc) and sum(bool(re.match(r"^[\s(<>=≤≥±~$–—−+-]*[\d.]", s) and not re.search(r"[A-Za-z]{3}", s)) or s.strip() in "—–-✓✗" for s in bodyc)/len(bodyc) > .6 and max(map(len, bodyc)) < 24)
             floor.append(min(word*.074 + .17, 2.2)); longest = max(map(len, col))
             want.append(max(floor[-1], min(longest, 26)*.066+.16 + math.sqrt(max(0, longest-26))*.22))
@@ -537,6 +539,7 @@ class Body:
                 tc = t.cell(i, j); bd = {}
                 if i == 0: bd["top"] = (14, BLUE)
                 if i == nh-1: bd["bottom"] = (6, BLUE)
+                if str(i-nh+1) in kv.get("rules", "").split(","): bd["bottom"] = (4, "9AA5B8")   # thin rule after body row N
                 if i == len(rows)-1: bd["bottom"] = (14, BLUE)
                 cell_fmt(tc, LIGHT if i < nh else None, (25, 70, 25, 70), bd, "center" if i < nh or isnum[j] else "top")
                 p = tc.paragraphs[0]; first = True
