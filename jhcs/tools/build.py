@@ -645,7 +645,14 @@ def header_footer(doc, iss, cfg, volline, warn):
 def make_doi(iss, cfg, folder, warn):
     """prefix/jhcs.<year>.<issue code>.<paper order>. The prefix must be the one issued to the journal: never invent it.
     No page numbers in the DOI, because pages can move and a DOI must not."""
-    if cfg.get("doi"): return cfg["doi"].removeprefix("https://doi.org/")
+    zen = iss.get("doi_source") == "zenodo"
+    if cfg.get("doi"):
+        d = cfg["doi"].strip().removeprefix("https://doi.org/")
+        if zen and not re.fullmatch(r"10\.5281/zenodo\.\d+", d): sys.exit(f"ERROR: not a Zenodo DOI (10.5281/zenodo.<number>): {d}")
+        for c in folder.parent.glob("*/config.json"):
+            if c.parent != folder and d in (json.loads(c.read_text()).get("doi") or "").split("doi.org/"): sys.exit(f"ERROR: {d} is also used by {c.parent.name}")
+        return d
+    if zen: warn("no DOI yet: reserve one in the paper's Zenodo draft and put it in config.json"); return "[DOI]"
     m = re.search(r"_(\d+)_", folder.name); n = cfg.get("order") or (int(m[1]) if m else None)
     if not n: sys.exit("ERROR: no paper order for the DOI: name the folder <issue>_<NN>_<Surname> or set 'order'")
     code = iss.get("issue_code") or f"{iss['volume']}.{iss['number']}"
@@ -653,6 +660,31 @@ def make_doi(iss, cfg, folder, warn):
     if pre and not re.fullmatch(r"10\.\d{4,9}", pre): sys.exit(f"ERROR: not a DOI prefix: {pre}")
     if not pre: warn("no doi_prefix in issue.json: the DOI is incomplete and must not be published")
     return f"{pre or '[DOI PREFIX]'}/{iss['abbreviation'].lower()}.{iss['year']}.{code}.{n:02d}"
+
+def zenodo_sheet(iss, cfg, pages, body, path):
+    """The details to paste into Zenodo's upload form."""
+    ab = "\n\n".join((f"{l.rstrip('.:')}. " if l else "") + plain(t) for l, t in body.abstract)
+    au = "\n".join(f"  {a['name']} | " + "; ".join(cfg["affiliations"][i-1] for i in a["affiliations"]) for a in cfg["authors"])
+    path.write_text(f"""ZENODO UPLOAD DETAILS: {path.parent.name}
+Reserve the DOI in the draft first. Upload the final PDF and publish only when nothing is left in [brackets].
+
+DOI: {cfg['doi']}
+Resource type: Publication / Journal article
+Title: {cfg['title']}
+Publication date: {iss['publication_date']}
+Creators (name | affiliation):
+{au}
+Description:
+{ab}
+
+Licence: [TO CONFIRM with the authors, e.g. CC BY 4.0]
+Keywords: {', '.join(cfg['keywords'])}
+Publisher: {iss['journal']}
+Journal title: {iss['journal']}
+Volume: {iss['volume']}
+Issue: {iss.get('special_edition') or iss['number']}
+Pages: {pages}
+""", encoding="utf-8")
 
 def front(doc, body, iss, cfg, pages, warn):
     P = lambda s: doc.add_paragraph(style=s)
@@ -728,6 +760,7 @@ def main():
             for k in ("distT", "distB", "distL", "distR"): x.set(k, "0")
     cp = doc.core_properties; cp.title, cp.author, cp.subject = cfg["title"], ", ".join(x["name"] for x in cfg["authors"]), f"{iss['journal']}, {vol}"; cp.keywords = ", ".join(cfg["keywords"]); cp.comments = ""
     out = ROOT / "output" / folder.name; out.mkdir(parents=True, exist_ok=True); dx = out / f"{folder.name}.docx"; doc.save(dx)
+    if iss.get("doi_source") == "zenodo": zenodo_sheet(iss, cfg, pages, body, out / "zenodo_details.txt")
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / dx.name; drops = pdf_variant(dx, src, body.placed, warn)
         def convert(f, to, where):

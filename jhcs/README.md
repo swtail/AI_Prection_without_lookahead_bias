@@ -9,7 +9,9 @@ Turns accepted manuscripts into published-version articles (PDF + editable Word)
 3. Special edition: `special_edition` holds the label printed in place of "No. Y"; `issue_code` (`se1`) is its short code in DOIs. For a regular issue set `special_edition` to `null`, and `number` and `issue_code` to the new issue's values.
 
 ## DOIs
-DOIs are generated as `<prefix>/jhcs.<year>.<issue_code>.<paper order>`, e.g. `<prefix>/jhcs.2099.se1.01`. Put the prefix issued by your registration agency in `doi_prefix`; until then the DOI prints as a yellow placeholder. A `doi` in a paper's `config.json` overrides it. A DOI works only once it is registered with a web address for the article, and must never change afterwards.
+`doi_source` is `zenodo`: for each paper, start a Zenodo draft, reserve its DOI and put it in `config.json` as `"doi": "10.5281/zenodo.<number>"`. The build rejects any other form and any DOI used twice, and writes `output/<id>/zenodo_details.txt` with the details for Zenodo's form. Publish the draft last, with the final PDF.
+
+Once the journal has its own prefix, set `doi_source` to `null` and `doi_prefix` to that prefix: DOIs are then generated as `<prefix>/jhcs.<year>.<issue_code>.<paper order>`. A published DOI must never change.
 
 ## Each paper
 1. Create `papers/se1_<order>_<Surname>/` with `config.json` and `body.md` (copy `papers/_sample/`).
